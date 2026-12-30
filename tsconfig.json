@@ -1,0 +1,14 @@
+{
+  "compilerOptions": {
+    "target": "ES2024",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "allowJs": true,
+    "strict": false,
+    "skipLibCheck": true,
+    "types": ["vite/client"],
+    "resolveJsonModule": true
+  },
+  "include": ["src"]
+}
