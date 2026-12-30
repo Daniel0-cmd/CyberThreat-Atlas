@@ -1,36 +1,36 @@
 import { severity, verification } from "./model.mjs";
-const places = `London|United Kingdom|Europe|51|-0.1|Asterfold
-New York|United States|North America|41|-74|Bluehaven Meridian
-Singapore|Singapore|Asia|1|104|Ivory Circuit
-São Paulo|Brazil|South America|-23|-46|Solara Vale
-Frankfurt|Germany|Europe|50|8|Nordspire
-Lagos|Nigeria|Africa|6|3|Cobalt Grove
-Toronto|Canada|North America|44|-79|Frostlane
-Dubai|United Arab Emirates|Asia|25|55|Sandlark
-Tokyo|Japan|Asia|36|140|Kirovale
-Madrid|Spain|Europe|40|-4|Oriole Peak
-Johannesburg|South Africa|Africa|-26|28|Lumenridge
-Mumbai|India|Asia|19|73|Jade Ember
-Sydney|Australia|Oceania|-34|151|Tidalcrest
-Mexico City|Mexico|North America|19|-99|Orofield
-Nairobi|Kenya|Africa|-1|37|Azure Canopy
-Paris|France|Europe|49|2|Lune Harbor
-Cairo|Egypt|Africa|30|31|Amber Dune
-Buenos Aires|Argentina|South America|-35|-58|Vela Terrace
-Stockholm|Sweden|Europe|59|18|Glacier Fern
-Jakarta|Indonesia|Asia|-6|107|Rainstone Bay
-Lisbon|Portugal|Europe|39|-9|Opalquay
-Istanbul|Türkiye|Asia|41|29|Copper Wing
-Vancouver|Canada|North America|49|-123|Everlight Cape
-Cape Town|South Africa|Africa|-34|18|Oceanspire
-Seoul|South Korea|Asia|37|127|Pearl Fjord
-Santiago|Chile|South America|-33|-71|Alto Meadow
-Warsaw|Poland|Europe|52|21|Birchwave
-Chicago|United States|North America|42|-88|Plum River
-Casablanca|Morocco|Africa|34|-7|Cedar Arch
-Dakar|Senegal|Africa|15|-17|Indigo Bloom
-Dublin|Ireland|Europe|53|-6|Mossgate Vale
-Accra|Ghana|Africa|6|0|Goldleaf Delta`.split("\n");
+const places = `London|United Kingdom|Europe|51.507|-0.128|Asterfold
+New York|United States|North America|40.713|-74.006|Bluehaven Meridian
+Singapore|Singapore|Asia|1.352|103.82|Ivory Circuit
+São Paulo|Brazil|South America|-23.55|-46.633|Solara Vale
+Frankfurt|Germany|Europe|50.11|8.682|Nordspire
+Lagos|Nigeria|Africa|6.455|3.384|Cobalt Grove
+Toronto|Canada|North America|43.653|-79.383|Frostlane
+Dubai|United Arab Emirates|Asia|25.205|55.271|Sandlark
+Tokyo|Japan|Asia|35.676|139.65|Kirovale
+Madrid|Spain|Europe|40.417|-3.704|Oriole Peak
+Johannesburg|South Africa|Africa|-26.204|28.047|Lumenridge
+Mumbai|India|Asia|19.076|72.878|Jade Ember
+Sydney|Australia|Oceania|-33.869|151.209|Tidalcrest
+Mexico City|Mexico|North America|19.433|-99.133|Orofield
+Nairobi|Kenya|Africa|-1.286|36.817|Azure Canopy
+Paris|France|Europe|48.857|2.352|Lune Harbor
+Cairo|Egypt|Africa|30.044|31.236|Amber Dune
+Buenos Aires|Argentina|South America|-34.604|-58.382|Vela Terrace
+Stockholm|Sweden|Europe|59.329|18.069|Glacier Fern
+Jakarta|Indonesia|Asia|-6.208|106.846|Rainstone Bay
+Lisbon|Portugal|Europe|38.722|-9.139|Opalquay
+Istanbul|Türkiye|Asia|41.009|28.978|Copper Wing
+Vancouver|Canada|North America|49.283|-123.121|Everlight Cape
+Cape Town|South Africa|Africa|-33.925|18.424|Oceanspire
+Seoul|South Korea|Asia|37.566|126.978|Pearl Fjord
+Santiago|Chile|South America|-33.449|-70.669|Alto Meadow
+Warsaw|Poland|Europe|52.23|21.012|Birchwave
+Chicago|United States|North America|41.878|-87.63|Plum River
+Casablanca|Morocco|Africa|33.573|-7.59|Cedar Arch
+Dakar|Senegal|Africa|14.717|-17.467|Indigo Bloom
+Dublin|Ireland|Europe|53.35|-6.26|Mossgate Vale
+Accra|Ghana|Africa|5.604|-0.187|Goldleaf Delta`.split("\n");
 const events = [
   [
     0,
@@ -81,22 +81,23 @@ const events = [
     "Two records were briefly visible to another customer.",
   ],
 ];
+export const demoBanks = places.map((p) => {
+  let [city, country, region, lat, lon, name] = p.split("|");
+  return {
+    name: name + " Bank",
+    city,
+    country,
+    region,
+    lat: +lat,
+    lon: +lon,
+    type: "Retail bank",
+    website: null,
+    parent: null,
+    aliases: [],
+  };
+});
 export function seed(saveBank, save) {
-  places.forEach((p) => {
-    let [city, country, region, lat, lon, name] = p.split("|");
-    saveBank({
-      name: name + " Bank",
-      city,
-      country,
-      region,
-      lat: +lat,
-      lon: +lon,
-      type: "Retail bank",
-      website: null,
-      parent: null,
-      aliases: [],
-    });
-  });
+  demoBanks.forEach(saveBank);
   for (let i = 0; i < 148; i++) {
     const bank = (i % places.length) + 1,
       [s, category, title, summary] =

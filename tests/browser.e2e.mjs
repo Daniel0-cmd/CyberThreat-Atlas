@@ -26,6 +26,42 @@ try {
       ),
     );
     const click = (s) => page.locator(s).first().click();
+    const marker = () =>
+      page.locator(".beacon").evaluate((el) => {
+        const rect = el.parentElement.getBoundingClientRect();
+        return [
+          rect.x + parseFloat(el.style.left),
+          rect.y + parseFloat(el.style.top),
+        ];
+      });
+    const [x, y] = await marker();
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x - 35, y + 46, { steps: 5 });
+    await page.mouse.up();
+    await page.waitForFunction(
+      ([x, y]) => {
+        const el = document.querySelector(".beacon");
+        const rect = el.parentElement.getBoundingClientRect();
+        return (
+          Math.hypot(
+            rect.x + parseFloat(el.style.left) - x,
+            rect.y + parseFloat(el.style.top) - y,
+          ) < 2
+        );
+      },
+      [x - 35, y + 46],
+    );
+    await page.mouse.wheel(0, -920);
+    await page.waitForTimeout(600);
+    const [xx, yy] = await marker();
+    assert(
+      Math.hypot(xx - x + 35, yy - y - 46) < 2,
+      "marker must follow pointer through zoom",
+    );
+    await page.mouse.click(xx, yy);
+    await page.getByText("Selected reports").waitFor();
+    await page.keyboard.press("Escape");
     await click(".feed .entry");
     await page.getByText("Report inaccuracy").waitFor();
     await page.keyboard.press("Escape");

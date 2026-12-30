@@ -4,7 +4,7 @@ import { timingSafeEqual, createHash } from "node:crypto";
 import { mkdirSync, readFileSync, existsSync } from "node:fs";
 import { z } from "zod";
 import { institution, source, incident, fingerprint } from "./model.mjs";
-import { seed } from "./demo.mjs";
+import { seed, demoBanks } from "./demo.mjs";
 import { collect } from "./ingest.mjs";
 const env = process.env,
   mode = z.enum(["demo", "live"]).parse(env.MODE ?? "demo"),
@@ -45,7 +45,20 @@ function atomic(fn) {
   }
 }
 const unpack = ({ body, ...r }) => ({ ...JSON.parse(body), ...r });
-const banks = () => all("SELECT * FROM institutions").map(unpack);
+function banks() {
+  const list = all("SELECT * FROM institutions").map(unpack);
+  if (demo)
+    for (const b of list) {
+      const place = demoBanks.find(
+        (p) => p.name === b.name && p.city === b.city,
+      );
+      if (place) {
+        b.lat = place.lat;
+        b.lon = place.lon;
+      }
+    }
+  return list;
+}
 function rows() {
   const registry = new Map(banks().map((b) => [b.id, b]));
   const links = Map.groupBy(

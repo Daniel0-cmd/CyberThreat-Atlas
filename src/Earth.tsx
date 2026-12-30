@@ -5,9 +5,12 @@ import {
   geoGraticule10,
   geoPath,
   geoContains,
+  geoDistance,
 } from "d3-geo";
 import { feature } from "topojson-client";
 import world from "world-atlas/countries-110m.json";
+// Natural Earth 1:10m via world-atlas, omitted at 1:110m.
+import malta from "./malta.json";
 import * as T from "three";
 import {
   Plus,
@@ -18,6 +21,7 @@ import {
   Minimize,
 } from "lucide-react";
 const countries: any = feature(world as any, world.objects.countries as any);
+countries.features.push(malta);
 const grid = geoGraticule10();
 const rad = Math.PI / 180;
 function paint(c: CanvasRenderingContext2D, p: any) {
@@ -118,11 +122,53 @@ export default function Earth(props: any) {
       const [a, b] = Array.from(pointers.values());
       return b ? Math.hypot(a[0] - b[0], a[1] - b[1]) : 0;
     };
-    function zoom(by) {
-      z = Math.max(0.65, Math.min(6, z * by));
+    const clamp = (n, limit) => Math.min(limit, Math.max(-limit, n));
+    const radius = () =>
+      Math.min(canvas.clientWidth * 0.46, canvas.clientHeight * 0.445) * z;
+    const gesture = geoOrthographic();
+    // Invert the previous pointer, then solve the north-up orthographic
+    // projection for the centre that puts that location under the new pointer.
+    function move(from: number[], to: number[], factor = 1) {
+      const w = canvas.clientWidth / 2,
+        h = canvas.clientHeight / 2,
+        r = radius();
+      const anchor = gesture
+        .translate([w, h])
+        .scale(r)
+        .rotate([-lon, -lat])
+        .invert([from[0], from[1]]);
+      z = Math.max(0.65, Math.min(6, z * factor));
+      if (anchor && Math.hypot(from[0] - w, from[1] - h) < r * 0.985) {
+        const phi = anchor[1] * rad;
+        const x = clamp((to[0] - w) / radius(), Math.cos(phi));
+        const y = clamp((h - to[1]) / radius(), Math.sqrt(1 - x * x));
+        const angle = Math.asin(clamp(x / Math.max(1e-10, Math.cos(phi)), 1));
+        const delta =
+          Math.cos((anchor[0] - lon) * rad) < 0 ? Math.PI - angle : angle;
+        lon = anchor[0] - delta / rad;
+        lat = clamp(
+          (Math.atan2(Math.sin(phi), Math.cos(phi) * Math.cos(delta)) -
+            Math.asin(clamp(y / Math.max(1e-10, Math.sqrt(1 - x * x)), 1))) /
+            rad,
+          89,
+        );
+      } else {
+        lon -= (to[0] - from[0]) / r / rad;
+        lat = clamp(lat + (to[1] - from[1]) / r / rad, 89);
+      }
       target = null;
       dirty = true;
       last = performance.now();
+    }
+    function zoom(
+      by,
+      point = [canvas.clientWidth / 2, canvas.clientHeight / 2],
+    ) {
+      move(point, point, by);
+    }
+    function midpoint() {
+      const [a, b] = Array.from(pointers.values());
+      return b ? [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] : a;
     }
     controls.current = {
       zoom,
@@ -133,11 +179,14 @@ export default function Earth(props: any) {
     };
     canvas.onwheel = (e) => {
       e.preventDefault();
-      zoom(Math.exp(-e.deltaY * 0.001));
+      zoom(Math.exp(-e.deltaY * (e.ctrlKey ? 0.009 : 0.001)), [
+        e.offsetX,
+        e.offsetY,
+      ]);
     };
     canvas.onpointerdown = (e) => {
       canvas.setPointerCapture(e.pointerId);
-      pointers.set(e.pointerId, [e.clientX, e.clientY]);
+      pointers.set(e.pointerId, [e.offsetX, e.offsetY]);
       drag = pointers.size > 1;
       target = null;
     };
@@ -153,18 +202,13 @@ export default function Earth(props: any) {
         return;
       }
       const d = distance(),
-        dx = e.clientX - old[0],
-        dy = e.clientY - old[1];
+        dx = e.offsetX - old[0],
+        dy = e.offsetY - old[1];
       if (!drag && Math.abs(dx) + Math.abs(dy) < 3) return;
       drag = true;
-      pointers.set(e.pointerId, [e.clientX, e.clientY]);
-      if (d) zoom(distance() / d);
-      else {
-        lon -= (dx * 0.28) / z;
-        lat = Math.max(-85, Math.min(85, lat + (dy * 0.28) / z));
-      }
-      dirty = true;
-      last = performance.now();
+      const before = midpoint();
+      pointers.set(e.pointerId, [e.offsetX, e.offsetY]);
+      move(before, midpoint(), d ? distance() / d : 1);
     };
     canvas.onpointercancel = (e) => pointers.delete(e.pointerId);
     canvas.onpointerup = (e) => {
@@ -206,7 +250,7 @@ export default function Earth(props: any) {
     observer.observe(canvas);
     function render(t) {
       frame = requestAnimationFrame(render);
-      if (t - prev < 32 || document.hidden) return;
+      if (document.hidden || (!dirty && !target && t - prev < 32)) return;
       const dt = Math.min(60, t - prev);
       prev = t;
       const next = latest.current;
@@ -216,7 +260,7 @@ export default function Earth(props: any) {
       }
       if (focus !== next.focus) {
         focus = next.focus;
-        if (focus) target = [focus.lon, focus.lat, 1.3];
+        if (focus) target = [focus.lon, focus.lat, Math.max(z, 1.3)];
       }
       if (target) {
         const k = reduced ? 1 : 0.17,
@@ -236,6 +280,7 @@ export default function Earth(props: any) {
       } else if (
         spinning.current &&
         !focus &&
+        z <= 1.05 &&
         !pointers.size &&
         t - last > 7000
       ) {
@@ -246,12 +291,19 @@ export default function Earth(props: any) {
       dirty = false;
       const w = canvas.clientWidth,
         h = canvas.clientHeight,
-        r = Math.min(w * 0.46, h * 0.445) * z,
+        r = radius(),
         dpr = Math.min(devicePixelRatio, 1.75);
       if (!w || !h) return;
-      canvas.width = w * dpr;
-      canvas.height = h * dpr;
-      ctx.scale(dpr, dpr);
+      if (
+        canvas.width !== Math.round(w * dpr) ||
+        canvas.height !== Math.round(h * dpr)
+      ) {
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+      }
+      ctx.setTransform(canvas.width / w, 0, 0, canvas.height / h, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      ctx.lineWidth = 1;
       p.translate([w / 2, h / 2])
         .scale(r)
         .rotate([-lon, -lat]);
@@ -280,6 +332,14 @@ export default function Earth(props: any) {
       ctx.lineWidth = 1.4;
       ctx.stroke();
       ctx.shadowBlur = 0;
+      if (z > 2) {
+        const [mx, my] = p([14.4, 35.9]);
+        if (geoDistance([lon, lat], [14.4, 35.9]) < 88 * rad) {
+          ctx.fillStyle = "#cfe5ff";
+          ctx.font = "11px Inter";
+          ctx.fillText("Malta", mx + 6, my + 4);
+        }
+      }
       hits = [];
       for (const row of next.rows) {
         if (

@@ -1059,7 +1059,9 @@ function App() {
                         }}
                       />
                     ))
-                : "No matches"}
+                : demo
+                  ? "No demo matches. This view only contains fictional banks. Real incidents require a verified source and publication in live mode."
+                  : "No published reports match this search."}
             </div>
           ) : selected ? (
             <Detail
