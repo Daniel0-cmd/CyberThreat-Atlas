@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  geoEquirectangular,
   geoOrthographic,
   geoGraticule10,
   geoPath,
@@ -11,7 +10,6 @@ import { feature } from "topojson-client";
 import world from "world-atlas/countries-110m.json";
 // Natural Earth 1:10m via world-atlas, omitted at 1:110m.
 import malta from "./malta.json";
-import * as T from "three";
 import {
   Plus,
   Minus,
@@ -38,61 +36,8 @@ function paint(c: CanvasRenderingContext2D, p: any) {
   c.strokeStyle = "#87bfff22";
   c.stroke();
 }
-function graphics(canvas: HTMLCanvasElement) {
-  if (!canvas.getContext("webgl2", { alpha: true, antialias: true }))
-    return null;
-  const renderer = new T.WebGLRenderer({
-    canvas,
-    alpha: true,
-    antialias: true,
-  });
-  const map = document.createElement("canvas");
-  map.width = 3072;
-  map.height = 1536;
-  const ctx = map.getContext("2d")!;
-  ctx.fillStyle = "#071b34";
-  ctx.fillRect(0, 0, map.width, map.height);
-  paint(
-    ctx,
-    geoEquirectangular()
-      .scale(map.width / (2 * Math.PI))
-      .translate([1536, 768]),
-  );
-  const texture = new T.CanvasTexture(map);
-  texture.colorSpace = T.SRGBColorSpace;
-  const globe = new T.Mesh(
-    new T.SphereGeometry(1, 128, 96),
-    new T.MeshBasicMaterial({ map: texture }),
-  );
-  const scene = new T.Scene(),
-    camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 10);
-  scene.add(globe);
-  camera.position.z = 3;
-  return {
-    draw(w, h, r, lon, lat) {
-      if (canvas.width !== w || canvas.height !== h)
-        renderer.setSize(w, h, false);
-      Object.assign(camera, {
-        left: -w / 2 / r,
-        right: w / 2 / r,
-        top: h / 2 / r,
-        bottom: -h / 2 / r,
-      });
-      camera.updateProjectionMatrix();
-      globe.rotation.set(lat * rad, (lon - 90) * rad, 0, "XYZ");
-      renderer.render(scene, camera);
-    },
-    dispose() {
-      texture.dispose();
-      globe.geometry.dispose();
-      globe.material.dispose();
-      renderer.dispose();
-    },
-  };
-}
 export default function Earth(props: any) {
-  const bg = useRef<HTMLCanvasElement>(null),
-    front = useRef<HTMLCanvasElement>(null);
+  const front = useRef<HTMLCanvasElement>(null);
   const latest = useRef(props);
   latest.current = props;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -102,9 +47,8 @@ export default function Earth(props: any) {
   const controls = useRef<any>({});
   useEffect(() => {
     const canvas = front.current!,
-      ctx = canvas.getContext("2d")!,
-      gl = graphics(bg.current!);
-    const p = geoOrthographic();
+      ctx = canvas.getContext("2d")!;
+    const p = geoOrthographic().clipAngle(90);
     let lon = -9,
       lat = 23,
       z = 1,
@@ -309,12 +253,10 @@ export default function Earth(props: any) {
         .rotate([-lon, -lat]);
       ctx.beginPath();
       ctx.arc(w / 2, h / 2, r, 0, Math.PI * 2);
-      if (gl) gl.draw(canvas.width, canvas.height, r * dpr, lon, lat);
-      else {
-        ctx.fillStyle = "#071b34";
-        ctx.fill();
-        paint(ctx, p);
-      }
+      // Coastlines, dots and hit tests must share the same projection and frame.
+      ctx.fillStyle = "#071b34";
+      ctx.fill();
+      paint(ctx, p);
       const light = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, r);
       [
         [0, "#2f75bf16"],
@@ -399,12 +341,10 @@ export default function Earth(props: any) {
       cancelAnimationFrame(frame);
       observer.disconnect();
       beacon.remove();
-      gl?.dispose();
     };
   }, []);
   return (
     <div className="earth">
-      <canvas ref={bg} />
       <canvas
         aria-label="Interactive headquarters globe. The feed lists all reports."
         ref={front}

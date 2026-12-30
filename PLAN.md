@@ -1,6 +1,6 @@
 # CyberThreat Atlas implementation plan
 
-Use React and TypeScript with Vite for a client-side interactive globe, and a Node 24 API serving the build. Built-in SQLite gives transactional relational storage without credentials or a second process. This targets one persistent host. Move to PostgreSQL before horizontal scaling. Three.js renders the Earth with a shared orthographic overlay for accessible fallback.
+Use React and TypeScript with Vite for a client-side interactive globe, and a Node 24 API serving the build. Built-in SQLite gives transactional relational storage without credentials or a second process. This targets one persistent host. Move to PostgreSQL before horizontal scaling. D3 renders the rotating globe and markers on one orthographic canvas.
 
 - [x] Foundation, schema and isolated fixtures
 - [x] Globe, feed and playback

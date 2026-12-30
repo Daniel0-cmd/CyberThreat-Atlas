@@ -1,6 +1,6 @@
 # Architecture and operations
 
-React, TypeScript, Vite, Inter and Lucide provide a same-origin client. The lazy Three.js sphere uses Natural Earth boundaries via world-atlas, with D3 orthographic projection for picking and a canvas fallback. Geography is approximate. No remote tile or font service receives visitor queries.
+React, TypeScript, Vite, Inter and Lucide provide a same-origin client. The lazy globe renders Natural Earth boundaries via world-atlas and marker positions together in one Canvas 2D frame using a shared D3 orthographic projection. This avoids separate WebGL and overlay frames drifting during interaction. Geography is approximate. No remote tile or font service receives visitor queries.
 
 Node 24 serves dist and JSON. GET /api/public returns approved records, institutions and collection health. POST /api/correct accepts an incident ID and note. POST /api/admin requires a bearer token. Two roles separate public readers and a trusted editor. SQLite is private to the server process. migrations/001.sql is idempotent and runs on startup. Structured JSON columns are validated with Zod before publication. Incident geography joins the specifically identified institution's headquarters. Retrieval, ingestion and update timestamps use UTC.
 

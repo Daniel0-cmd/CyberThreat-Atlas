@@ -7,7 +7,7 @@
     "build": "tsc --noEmit && vite build",
     "start": "node --env-file-if-exists=.env server.mjs",
     "dev": "npm run build && npm start",
-    "e2e": "node tests/browser.e2e.mjs"
+    "e2e": "node tests/alignment.e2e.mjs && node tests/browser.e2e.mjs"
   },
   "repository": {
     "type": "git",
@@ -29,7 +29,6 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "robots-parser": "^3.1.3",
-    "three": "^0.188.0",
     "topojson-client": "^3.1.0",
     "world-atlas": "^2.0.2",
     "zod": "^4.6.7"
@@ -38,7 +37,6 @@
     "@types/d3-geo": "^3.1.1",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "@types/three": "^0.188.0",
     "@types/topojson-client": "^3.1.5",
     "playwright": "^1.66.1",
     "prettier": "^3.10.3",
